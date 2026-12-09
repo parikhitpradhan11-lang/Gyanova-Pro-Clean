@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f17">
+  <meta name="description" content="Gyanova — Clean AI Study Assistant with Voice, OCR Scan, Flashcards, Quiz & Pocket Audio">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>Gyanova — AI Study Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <!-- Clean Gemini-Style Top Header -->
+    <header class="header">
+      <div class="header-left">
+        <div class="logo-orb" aria-hidden="true">✦</div>
+        <div class="brand-wrap">
+          <span class="brand-title">Gyanova</span>
+          <span class="brand-badge" id="modeBadge">Notes Mode</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <select id="language" class="lang-pill" aria-label="Language">
+          <option value="hi-IN">Hinglish / Hindi</option>
+          <option value="en-IN">English (IN)</option>
+          <option value="as-IN">Assamese</option>
+        </select>
+        <button class="icon-btn" id="openLibraryBtn" title="My Notes Library" aria-label="My Notes">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span class="badge-dot" id="headerNoteCount">0</span>
+        </button>
+        <button class="icon-btn" id="settingsOpen" title="Settings" aria-label="Settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Feed -->
+    <main class="feed" id="chatFeed">
+      <!-- Welcome / Empty State -->
+      <div class="welcome-state" id="welcomeState">
+        <div class="welcome-glow">✦</div>
+        <h1>Hello, Student</h1>
+        <p>Apne notes scan karein, bol kar sawal poochein, ya audio mein revise karein.</p>
+
+        <div class="suggestion-chips">
+          <button class="chip" data-action="scan-camera">
+            <span class="chip-icon">📷</span>
+            <div>
+              <strong>Scan Page (Camera)</strong>
+              <small>Auto-clean OCR text</small>
+            </div>
+          </button>
+          <button class="chip" data-action="scan-gallery">
+            <span class="chip-icon">📄</span>
+            <div>
+              <strong>Upload Photo / PDF</strong>
+              <small>Multi-page notes & books</small>
+            </div>
+          </button>
+          <button class="chip" data-action="open-podcast">
+            <span class="chip-icon">🎧</span>
+            <div>
+              <strong>Pocket Audio Mode</strong>
+              <small>Listen to all saved notes</small>
+            </div>
+          </button>
+          <button class="chip" data-action="open-practice">
+            <span class="chip-icon">⚡</span>
+            <div>
+              <strong>Quiz & Flashcards</strong>
+              <small>Auto-generate & test recall</small>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scan Progress Banner (Inline, clean) -->
+      <div class="inline-banner hidden" id="scanProgress">
+        <div class="banner-top">
+          <span class="spinner"></span>
+          <span id="scanStatus">Scanning document…</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progressBar"></div></div>
+      </div>
+
+      <!-- OCR Review Card (Appears only after photo/PDF scan) -->
+      <div class="review-card hidden" id="ocrReviewCard">
+        <div class="review-head">
+          <span class="pill-tag">CLEANED OCR TEXT</span>
+          <button class="text-btn" id="clearImport">Dismiss</button>
+        </div>
+        <input id="importTitle" class="clean-input" placeholder="Chapter or Note Title (e.g. Mould Setup Checklist)">
+        <textarea id="importText" class="clean-textarea" rows="6" placeholder="Extracted clean text appears here..."></textarea>
+        <div class="review-actions">
+          <button class="btn-primary" id="saveImported">Save to Notes</button>
+          <button class="btn-secondary" id="saveAndAskImported">Save & Explain</button>
+        </div>
+      </div>
+
+      <!-- Dynamic Conversation Messages Container -->
+      <div class="messages" id="messagesContainer"></div>
+    </main>
+
+    <!-- Bottom Floating Input Dock (Gemini Style) -->
+    <footer class="dock">
+      <!-- Expandable Tools Drawer (+) -->
+      <div class="tools-popover hidden" id="toolsDrawer">
+        <button class="tool-item" data-action="scan-camera">
+          <span class="tool-ico">📷</span><span>Camera Scan</span>
+        </button>
+        <button class="tool-item" data-action="scan-gallery">
+          <span class="tool-ico">🖼️</span><span>Photo / PDF</span>
+        </button>
+        <button class="tool-item" data-action="open-practice">
+          <span class="tool-ico">🧠</span><span>Quiz & Cards</span>
+        </button>
+        <button class="tool-item" data-action="open-podcast">
+          <span class="tool-ico">🎧</span><span>Audio Playlist</span>
+        </button>
+        <button class="tool-item" data-action="open-planner">
+          <span class="tool-ico">✅</span><span>Study Goals</span>
+        </button>
+        <button class="tool-item" data-action="export-pdf">
+          <span class="tool-ico">🖨️</span><span>Print / PDF</span>
+        </button>
+      </div>
+
+      <div class="input-pill">
+        <button class="dock-btn" id="plusToolsBtn" title="More Study Tools" aria-label="Tools">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+
+        <textarea id="question" rows="1" placeholder="Ask from your notes or speak…"></textarea>
+
+        <button class="dock-btn" id="quickCamBtn" title="Scan Page" aria-label="Scan">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </button>
+
+        <button class="dock-btn mic-btn" id="mic" title="Voice Input" aria-label="Speak">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </button>
+
+        <button class="send-btn" id="askBtn" title="Send" aria-label="Send">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+      <div class="mic-status-bar hidden" id="micStatusBar">
+        <span class="pulse-dot"></span>
+        <span id="micStatus">Listening…</span>
+      </div>
+
+      <!-- Hidden File Inputs -->
+      <input id="cameraFiles" type="file" accept="image/*" capture="environment" hidden>
+      <input id="galleryFiles" type="file" accept="image/*,.pdf,.txt,.md" multiple hidden>
+    </footer>
+  </div>
+
+  <!-- MODAL 1: Notes Library Drawer -->
+  <dialog id="libraryDialog" class="sheet-dialog">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div>
+          <h3>My Saved Notes</h3>
+          <small id="noteCountText">0 notes stored offline</small>
+        </div>
+        <div class="sheet-head-actions">
+          <button class="btn-primary small" id="newNote">＋ New</button>
+          <button class="icon-btn" data-close="libraryDialog">✕</button>
+        </div>
+      </div>
+      <input id="noteSearch" class="clean-input" placeholder="Search saved notes…">
+      <div id="notesList" class="notes-scroll"></div>
+      <div class="sheet-foot">
+        <button class="btn-secondary small" id="exportBtn">↓ Backup JSON</button>
+        <label class="btn-secondary small file-lbl">↑ Restore<input type="file" id="importBackup" accept="application/json" hidden></label>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 2: Practice Studio (Auto Quiz + Flashcards) -->
+  <dialog id="practiceDialog" class="sheet-dialog">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div>
+          <h3>Active Recall Studio</h3>
+          <small>Auto-generate from notes or add your own</small>
+        </div>
+        <button class="icon-btn" data-close="practiceDialog">✕</button>
+      </div>
+
+      <div class="seg-tabs">
+        <button class="seg-btn active" data-sub="flash">Flashcards</button>
+        <button class="seg-btn" data-sub="quiz">Quick Quiz</button>
+      </div>
+
+      <!-- Subpanel: Flashcards -->
+      <div id="sub-flash" class="sub-panel active">
+        <div class="auto-gen-bar">
+          <button class="btn-primary small" id="autoGenFlash">✨ Auto-Create Cards from Notes</button>
+        </div>
+        <div class="flash-card-box" id="flashFlipArea">
+          <span class="card-side-tag" id="flashSideTag">QUESTION</span>
+          <div id="flashFace" class="flash-text">Tap "Auto-Create Cards" or add a card below.</div>
+          <small class="tap-hint">Tap card to flip</small>
+        </div>
+        <div class="flash-nav">
+          <button class="btn-secondary small" id="prevFlash">← Prev</button>
+          <span id="flashCount" class="muted-txt">0 / 0</span>
+          <button class="btn-secondary small" id="nextFlash">Next →</button>
+        </div>
+        <details class="add-accordion">
+          <summary>＋ Add manual flashcard</summary>
+          <input id="flashFront" class="clean-input" placeholder="Question or Term">
+          <textarea id="flashBack" class="clean-textarea" rows="2" placeholder="Short Answer"></textarea>
+          <button class="btn-primary small" id="addFlash">Save Card</button>
+        </details>
+      </div>
+
+      <!-- Subpanel: Quiz -->
+      <div id="sub-quiz" class="sub-panel">
+        <div class="auto-gen-bar">
+          <button class="btn-primary small" id="autoGenQuiz">✨ Auto-Generate Quiz from Notes</button>
+        </div>
+        <div class="quiz-stage">
+          <p id="quizPrompt" class="quiz-q">Tap "Auto-Generate Quiz" to test yourself from your notes.</p>
+          <div id="quizOptions" class="quiz-opts"></div>
+          <p id="quizFeedback" class="quiz-fb"></p>
+          <div class="flash-nav">
+            <button class="btn-primary small" id="checkQuiz">Check Answer</button>
+            <button class="btn-secondary small" id="nextQuiz">Next →</button>
+          </div>
+        </div>
+        <details class="add-accordion">
+          <summary>＋ Add custom MCQ</summary>
+          <input id="quizQuestion" class="clean-input" placeholder="Question">
+          <input id="quizA" class="clean-input" placeholder="Option A">
+          <input id="quizB" class="clean-input" placeholder="Option B">
+          <input id="quizC" class="clean-input" placeholder="Option C">
+          <select id="quizCorrect" class="clean-input"><option value="0">Correct: A</option><option value="1">Correct: B</option><option value="2">Correct: C</option></select>
+          <button class="btn-primary small" id="addQuiz">Save Question</button>
+        </details>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 3: Pocket Audio Playlist -->
+  <dialog id="podcastDialog" class="sheet-dialog">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div>
+          <h3>🎧 Pocket Audio Mode</h3>
+          <small>Hands-free continuous listening of your notes</small>
+        </div>
+        <button class="icon-btn" data-close="podcastDialog">✕</button>
+      </div>
+      <div class="podcast-player">
+        <div class="podcast-now" id="podcastNowTitle">Ready to play your saved notes</div>
+        <div class="podcast-controls">
+          <button class="btn-secondary small" id="podPrev">⏮</button>
+          <button class="btn-primary" id="podPlayAll">▶ Play All Notes</button>
+          <button class="btn-secondary small" id="podStop">⏹</button>
+          <button class="btn-secondary small" id="podNext">⏭</button>
+        </div>
+      </div>
+      <div id="podcastList" class="notes-scroll"></div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 4: Study Planner -->
+  <dialog id="plannerDialog" class="sheet-dialog">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div>
+          <h3>Daily Study Goals</h3>
+          <small id="goalCount">0/0 completed</small>
+        </div>
+        <button class="icon-btn" data-close="plannerDialog">✕</button>
+      </div>
+      <div class="goal-add-row">
+        <input id="goalInput" class="clean-input" placeholder="e.g. Revise Mould Setup & 5S steps">
+        <button class="btn-primary small" id="addGoal">Add</button>
+      </div>
+      <div id="goalList" class="notes-scroll"></div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 5: Note Editor -->
+  <dialog id="editDialog" class="sheet-dialog">
+    <form method="dialog" class="sheet-card" id="editForm">
+      <div class="sheet-head">
+        <h3 id="editHeading">New Note</h3>
+        <button class="icon-btn" value="cancel">✕</button>
+      </div>
+      <input type="hidden" id="editId">
+      <input id="editTitle" class="clean-input" placeholder="Note title" required maxlength="120">
+      <textarea id="editContent" class="clean-textarea" rows="9" placeholder="Write or paste clean study notes..." required></textarea>
+      <div class="review-actions">
+        <button class="btn-primary" id="saveNote" value="save">Save Note</button>
+        <button class="btn-secondary" value="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL 6: Settings -->
+  <dialog id="settingsDialog" class="sheet-dialog">
+    <form method="dialog" class="sheet-card" id="settingsForm">
+      <div class="sheet-head">
+        <h3>Settings</h3>
+        <button class="icon-btn" value="cancel">✕</button>
+      </div>
+
+      <label class="field-lbl" for="aiMode">Answer Engine</label>
+      <select id="aiMode" class="clean-input">
+        <option value="notes">Smart Offline Notes (Zero-cost, instant)</option>
+        <option value="gemini">Online Gemini AI + Your Notes</option>
+      </select>
+
+      <div id="aiSettings" class="hidden">
+        <label class="field-lbl" for="apiKey">Gemini API Key (Optional)</label>
+        <input id="apiKey" class="clean-input" type="password" autocomplete="off" placeholder="AIzaSy...">
+        <label class="field-lbl" for="modelName">Model</label>
+        <input id="modelName" class="clean-input" value="gemini-2.0-flash">
+      </div>
+
+      <label class="field-lbl" for="speechRate">Voice Speed: <strong id="rateOut">1.0×</strong></label>
+      <input id="speechRate" type="range" min="0.7" max="1.4" step="0.05" value="1.0">
+
+      <label class="check-row">
+        <input type="checkbox" id="autoSpeak" checked>
+        <span>Auto-read answers aloud</span>
+      </label>
+
+      <div class="review-actions">
+        <button class="btn-primary" id="saveSettings" value="save">Save Settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- High-Contrast Floating Toast -->
+  <div id="toast" class="toast" role="status"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

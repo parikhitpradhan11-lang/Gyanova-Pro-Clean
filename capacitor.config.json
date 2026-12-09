@@ -1,0 +1,6 @@
+{
+  "appId": "com.gyanova.study",
+  "appName": "Gyanova",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}

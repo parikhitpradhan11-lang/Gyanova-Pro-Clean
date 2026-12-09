@@ -1,0 +1,17 @@
+{
+  "name": "Gyanova - Smart Study Studio",
+  "short_name": "Gyanova",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#080d1b",
+  "theme_color": "#17133b",
+  "description": "A modern study companion for notes, voice learning, photo scanning and PDFs",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
